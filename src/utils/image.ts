@@ -20,6 +20,20 @@ export const FORMAT_EXT: Record<Format, string> = {
 export type FormatChoice = Format | 'keep'
 
 /**
+ * 壓縮：重新編碼後的檔案不比原檔小，而且輸出格式與原檔相同、也沒縮小尺寸時，
+ * 就直接用原檔（例如已經優化過的 PNG，瀏覽器的編碼器壓不過它）。
+ * 使用者指定了別的格式或限制了最長邊（maxEdge 不是 0），就照他要的輸出，不能偷換成原檔
+ */
+export function shouldKeepOriginal(
+  file: Pick<File, 'type' | 'size'>,
+  output: Pick<Blob, 'size'>,
+  format: Format,
+  maxEdge: number,
+): boolean {
+  return maxEdge === 0 && format === file.type && output.size >= file.size
+}
+
+/**
  * 決定輸出格式。「維持原格式」時：PNG、WebP、AVIF 維持；
  * 其他（JPEG、HEIC、瀏覽器沒回報類型的檔案）一律輸出 JPEG
  */

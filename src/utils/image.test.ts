@@ -8,6 +8,7 @@ import {
   combineLayout,
   formatSize,
   resolveOutputFormat,
+  shouldKeepOriginal,
   splitBounds,
   uniqueNames,
   type Format,
@@ -209,5 +210,26 @@ describe('ImageError', () => {
 
   it('沒有參數時 detail 是 undefined', () => {
     expect(new ImageError('readFailed').detail).toBeUndefined()
+  })
+})
+
+describe('shouldKeepOriginal', () => {
+  const png = { type: 'image/png', size: 100 }
+
+  it('同格式、沒限制邊長、輸出沒有比較小時留原檔', () => {
+    expect(shouldKeepOriginal(png, { size: 150 }, 'image/png', 0)).toBe(true)
+    expect(shouldKeepOriginal(png, { size: 100 }, 'image/png', 0)).toBe(true)
+  })
+
+  it('輸出比較小時用新的', () => {
+    expect(shouldKeepOriginal(png, { size: 60 }, 'image/png', 0)).toBe(false)
+  })
+
+  it('輸出格式與原檔不同時照使用者選的輸出', () => {
+    expect(shouldKeepOriginal(png, { size: 150 }, 'image/webp', 0)).toBe(false)
+  })
+
+  it('限制了最長邊時照使用者選的輸出', () => {
+    expect(shouldKeepOriginal(png, { size: 150 }, 'image/png', 1920)).toBe(false)
   })
 })

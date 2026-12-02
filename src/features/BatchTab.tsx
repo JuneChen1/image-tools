@@ -11,6 +11,7 @@ import {
   downloadBlob,
   formatSize,
   resolveOutputFormat,
+  shouldKeepOriginal,
   type Format,
   type FormatChoice,
 } from '../utils/image'
@@ -27,6 +28,8 @@ interface Result {
   width?: number
   height?: number
   error?: ImageError
+  /** 壓縮後沒有變小，輸出的是原檔 */
+  unchanged?: boolean
 }
 
 /** 0 代表不限制 */
@@ -80,9 +83,12 @@ export default function BatchTab({ mode }: { mode: Mode }) {
             [{ maxEdge: maxEdge || undefined, format, quality: quality / 100, background }],
             signal,
           )
-          const url = URL.createObjectURL(blob)
+          // 壓縮後反而比原檔大（例如原檔已經優化過的 PNG）：同格式、沒縮小尺寸時，直接留原檔
+          const keepOriginal = mode === 'compress' && shouldKeepOriginal(file, blob, format, maxEdge)
+          const finalBlob = keepOriginal ? file : blob
+          const url = URL.createObjectURL(finalBlob)
           urls.push(url)
-          next.push({ file, name, blob, url, width, height })
+          next.push({ file, name, blob: finalBlob, url, width, height, unchanged: keepOriginal })
         } catch (e) {
           if (signal.aborted) return
           const failure = e instanceof ImageError ? e : new ImageError('readFailed')
@@ -258,7 +264,10 @@ export default function BatchTab({ mode }: { mode: Mode }) {
                         </span>
                         <span className="nowrap">・{formatSize(r.file.size)}</span>{' '}
                         <span className="nowrap">→ {formatSize(r.blob.size)}</span>
-                        {mode === 'compress' && (
+                        {mode === 'compress' && r.unchanged && (
+                          <em className="good"> {m.batch.unchanged}</em>
+                        )}
+                        {mode === 'compress' && !r.unchanged && (
                           <em className={delta >= 0 ? 'good' : 'bad'}>
                             {' '}
                             {delta >= 0 ? `-${delta}%` : `+${-delta}%`}

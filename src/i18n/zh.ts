@@ -89,6 +89,7 @@ export const zh = {
     total: (before: string, after: string) => `共 ${before} → ${after}`,
     saved: (percent: number) => `省下 ${percent}%`,
     grew: (percent: number) => `增加 ${percent}%`,
+    unchanged: '已是最佳，未變更',
   },
 }
 
