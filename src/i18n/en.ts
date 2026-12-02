@@ -9,7 +9,7 @@ export const en: Messages = {
   tabs: { split: 'Split', combine: 'Combine', compress: 'Compress', convert: 'Convert' },
   consent: {
     title: 'Privacy Settings',
-    text: 'This site uses Google Analytics to count visits and see which features are used, to improve the site. Your images and file names are never collected, and images are still processed only in your browser.',
+    text: 'We use Google Analytics to measure traffic and feature usage so we can improve the site. Your images and file names are never collected or uploaded—everything is processed locally in your browser.',
     accept: 'Accept',
     deny: 'Decline',
     settings: 'Privacy Settings',
@@ -19,7 +19,7 @@ export const en: Messages = {
     downloadAll: 'Download all (ZIP)',
     share: 'Share / Save to Photos',
     shareFailed: 'Could not open the share sheet. Please use Download instead.',
-    zipFailed: 'Could not create the ZIP (possibly out of memory). Please download the files one by one.',
+    zipFailed: 'Could not create the ZIP file (your browser may have run out of memory). Please download the files individually.',
     shareHint: 'On a phone, tap “Share / Save to Photos” to save to your photo library.',
     clearAll: 'Clear all',
     outputFormat: 'Output format',
@@ -85,17 +85,17 @@ export const en: Messages = {
     convertDropLabel: (max) => `Choose images to convert (up to ${max})`,
     settingsTitle: 'Settings',
     keepFormat: 'Keep original format',
-    maxEdgeLabel: 'Max edge size',
+    maxEdgeLabel: 'Max dimension',
     unlimited: 'No limit',
     backgroundLabel: 'Background color',
     compressPngNote:
-      'PNG is lossless, so the quality slider has no effect on it. To shrink files a lot, output WebP or JPEG, or limit the longest edge.',
+      'PNG is lossless, so the quality slider has no effect. For significantly smaller files, choose WebP or JPEG, or reduce the max dimension.',
     convertJpegNote:
       'JPEG does not support transparency. Any transparent areas will be filled with this background color (images without transparency are not affected).',
     resultsTitle: 'Results',
     total: (before, after) => `Total ${before} → ${after}`,
     saved: (percent) => `saved ${percent}%`,
     grew: (percent) => `grew ${percent}%`,
-    unchanged: 'Already optimal, original kept (including photo info)',
+    unchanged: 'Already optimal — original kept (metadata preserved)',
   },
 }

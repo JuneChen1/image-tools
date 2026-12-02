@@ -9,14 +9,14 @@ export const ja: Messages = {
   tabs: { split: '画像分割', combine: '画像結合', compress: '画像圧縮', convert: '画像変換' },
   consent: {
     title: 'プライバシー設定',
-    text: 'このサイトでは、サイトの改善のために Google Analytics で閲覧数や機能の利用状況を集計しています。画像やファイル名は収集されず、画像はこれまでどおりブラウザ内だけで処理されます。',
+    text: '当サイトでは、サービス改善のために Google Analytics を使用してアクセス状況や機能の利用状況を計測しています。画像データやファイル名が収集されることはなく、処理はすべてお使いのブラウザ内で完結します。',
     accept: '同意する',
     deny: '同意しない',
     settings: 'プライバシー設定',
   },
   common: {
     download: 'ダウンロード',
-    downloadAll: 'すべてダウンロード (ZIP)',
+    downloadAll: 'すべてダウンロード（ZIP）',
     share: '共有 / 写真に保存',
     shareFailed: '共有メニューを開けませんでした。「ダウンロード」をご利用ください。',
     zipFailed: 'ZIP を作成できませんでした（メモリ不足の可能性があります）。1 枚ずつダウンロードしてください。',
@@ -29,7 +29,7 @@ export const ja: Messages = {
   },
   dropzone: {
     hint: 'ここに画像をドラッグ＆ドロップ、またはクリックしてファイルを選択（JPEG、PNG、WebP、AVIF、HEIC に対応）',
-    singleOnly: '一度に処理できる画像は 1 枚だけです。1 枚だけ選んでください。',
+    singleOnly: '一度に処理できる画像は 1 枚だけです。1 枚のみ選択してください。',
     limit: (max, skipped) => `一度に処理できるのは最大 ${max} 枚です。${skipped} 枚をスキップしました。`,
     tooBig: (count, mb, names) =>
       `サイズが大きすぎるファイルを ${count} 件スキップしました（1 ファイルの上限 ${mb} MB）：${names}`,
@@ -40,7 +40,7 @@ export const ja: Messages = {
   errors: {
     generic: '処理に失敗しました',
     canvasTooLarge: '画像が大きすぎて、ブラウザで処理できません',
-    encodeFailed: 'ブラウザが画像を出力できませんでした',
+    encodeFailed: 'ブラウザで画像を出力できませんでした',
     formatUnsupported: (format) => `このブラウザは ${format} の出力に対応していません`,
     readFailed: 'この画像を読み込めませんでした。ファイル形式が正しいかご確認ください。',
     tooNarrow: (count) => `画像の幅が小さすぎて、${count} 枚に分割できません`,
@@ -87,13 +87,13 @@ export const ja: Messages = {
     unlimited: '制限なし',
     backgroundLabel: '背景色',
     compressPngNote:
-      'PNG は可逆圧縮のため、画質スライダーは PNG には効きません。ファイルサイズを小さくしたい場合は、WebP または JPEG で出力するか、長辺を制限してください。',
+      'PNG は可逆圧縮のため、画質設定は反映されません。ファイルサイズを小さくしたい場合は、WebP または JPEG で出力するか、長辺を制限してください。',
     convertJpegNote:
       'JPEG は透過背景に対応していません。透過部分がある場合は指定した背景色で塗りつぶされます（透過がない画像には影響ありません）。',
     resultsTitle: '結果',
     total: (before, after) => `合計 ${before} → ${after}`,
     saved: (percent) => `${percent}% 削減`,
     grew: (percent) => `${percent}% 増加`,
-    unchanged: '最適化済みのため元のファイルを保持（撮影情報を含む）',
+    unchanged: 'すでに最適化されているため、元のファイルを保持しました（Exif 情報も維持）',
   },
 }
