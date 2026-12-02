@@ -94,6 +94,6 @@ export const ja: Messages = {
     total: (before, after) => `合計 ${before} → ${after}`,
     saved: (percent) => `${percent}% 削減`,
     grew: (percent) => `${percent}% 増加`,
-    unchanged: '最適化済みのため変更なし',
+    unchanged: '最適化済みのため元のファイルを保持（撮影情報を含む）',
   },
 }

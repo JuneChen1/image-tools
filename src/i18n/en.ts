@@ -96,6 +96,6 @@ export const en: Messages = {
     total: (before, after) => `Total ${before} → ${after}`,
     saved: (percent) => `saved ${percent}%`,
     grew: (percent) => `grew ${percent}%`,
-    unchanged: 'Already optimal, unchanged',
+    unchanged: 'Already optimal, original kept (including photo info)',
   },
 }
