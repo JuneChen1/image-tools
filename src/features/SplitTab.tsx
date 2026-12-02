@@ -205,7 +205,8 @@ export default function SplitTab() {
         onFiles={handleFiles}
         onPick={() => setLoadError(null)}
       />
-      {(loadError ?? error) != null && <p className="error">{describeError(loadError ?? error, m)}</p>}
+      {/* 選檔讀不了的錯誤放在上傳區旁；切圖處理失敗的錯誤放在設定區（見下方），使用者改設定時才看得到 */}
+      {loadError != null && <p className="error">{describeError(loadError, m)}</p>}
 
       {source && (
         <>
@@ -292,6 +293,7 @@ export default function SplitTab() {
                 </label>
               )}
             </div>
+            {error != null && <p className="error">{describeError(error, m)}</p>}
             {format === 'image/avif' && <p className="hint">{m.common.avifSlowNote}</p>}
             {busy && <p className="hint">{m.common.processing}</p>}
           </section>

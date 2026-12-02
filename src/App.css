@@ -514,6 +514,11 @@ input[type='range']:focus-visible::-moz-range-thumb {
   font-size: 14px;
 }
 
+/* 設定欄位下方的處理錯誤（例如圖片太窄切不成這麼多張），和上方的選單留出和 .hint 一樣的間距 */
+.options + .error {
+  margin-top: var(--space-sm);
+}
+
 .rejected {
   margin-top: var(--space-sm);
 }
