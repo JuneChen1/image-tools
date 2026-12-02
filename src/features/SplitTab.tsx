@@ -41,6 +41,8 @@ export default function SplitTab() {
   const { m } = useI18n()
   const [source, setSource] = useState<Source | null>(null)
   const [count, setCount] = useState(3)
+  // 使用者拖過分割線後的各條邊界（像素，含頭尾）；null 表示平均分割
+  const [customBounds, setCustomBounds] = useState<number[] | null>(null)
   const [format, setFormat] = useState<Format>('image/png')
   const [quality, setQuality] = useState(92)
   const [parts, setParts] = useState<Part[]>([])
@@ -73,6 +75,7 @@ export default function SplitTab() {
       if (sourceRef.current) URL.revokeObjectURL(sourceRef.current.url)
       sourceRef.current = next
       setSource(next)
+      setCustomBounds(null)
       setError(null)
       setLoadError(null)
     } catch (e) {
@@ -91,9 +94,41 @@ export default function SplitTab() {
     [],
   )
 
+  // 目前實際使用的邊界：拖過就用自訂的，否則平均分割
+  const bounds = useMemo(
+    () => (source && source.width >= count ? (customBounds ?? splitBounds(source.width, count)) : null),
+    [source, count, customBounds],
+  )
+
+  /** 移動第 index 條分割線（1 ～ count-1）到 x 像素，不能越過左右相鄰的線 */
+  function moveLine(index: number, x: number) {
+    if (!source || !bounds) return
+    const clamped = Math.min(Math.max(Math.round(x), bounds[index - 1] + 1), bounds[index + 1] - 1)
+    if (clamped === bounds[index]) return
+    const next = [...bounds]
+    next[index] = clamped
+    setCustomBounds(next)
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>, index: number) {
+    if (!source || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const box = e.currentTarget.parentElement!.getBoundingClientRect()
+    if (box.width === 0) return
+    moveLine(index, ((e.clientX - box.left) / box.width) * source.width)
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>, index: number) {
+    if (!source || !bounds) return
+    const step = e.shiftKey ? Math.max(1, Math.round(source.width / 100)) : 1
+    if (e.key === 'ArrowLeft') moveLine(index, bounds[index] - step)
+    else if (e.key === 'ArrowRight') moveLine(index, bounds[index] + step)
+    else return
+    e.preventDefault()
+  }
+
   useEffect(() => {
     if (!source) return
-    const { file, width, height } = source
+    const { file, height } = source
     const controller = new AbortController()
     const urls: string[] = []
 
@@ -101,8 +136,7 @@ export default function SplitTab() {
     const timer = setTimeout(async () => {
       setBusy(true)
       try {
-        if (width < count) throw new ImageError('tooNarrow', count)
-        const bounds = splitBounds(width, count)
+        if (!bounds) throw new ImageError('tooNarrow', count)
         const results = await processImage(
           file,
           Array.from({ length: count }, (_, i) => ({
@@ -151,10 +185,17 @@ export default function SplitTab() {
       clearTimeout(timer)
       urls.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [source, count, format, quality])
+  }, [source, count, bounds, format, quality])
 
   // 要穩定的參考，下游的分享按鈕才不用每次 render 都重建 File
   const partItems = useMemo(() => parts.map((p) => ({ name: p.name, blob: p.blob })), [parts])
+
+  // 結果縮圖分成幾列（每列最多 MAX_RESULT_COLUMNS 張），各列張數盡量平均
+  const partRows = useMemo(() => {
+    const rowCount = Math.ceil(parts.length / MAX_RESULT_COLUMNS)
+    const perRow = Math.ceil(parts.length / rowCount)
+    return Array.from({ length: rowCount }, (_, r) => parts.slice(r * perRow, (r + 1) * perRow))
+  }, [parts])
 
   return (
     <div className="panel">
@@ -172,17 +213,38 @@ export default function SplitTab() {
             <h2>{m.split.previewTitle}</h2>
             <div className="split-preview">
               <img src={source.url} alt={m.split.originalAlt} />
-              {Array.from({ length: count - 1 }, (_, i) => (
-                <i
-                  key={i}
-                  className="split-line"
-                  style={{ left: `${((i + 1) / count) * 100}%` }}
-                />
-              ))}
+              {bounds &&
+                Array.from({ length: count - 1 }, (_, i) => (
+                  <div
+                    key={i}
+                    className="split-handle"
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={m.split.handleLabel(i + 1)}
+                    aria-valuemin={bounds[i] + 1}
+                    aria-valuemax={bounds[i + 2] - 1}
+                    aria-valuenow={bounds[i + 1]}
+                    style={{ left: `${(bounds[i + 1] / source.width) * 100}%` }}
+                    onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                    onPointerMove={(e) => handlePointerMove(e, i + 1)}
+                    onKeyDown={(e) => handleKeyDown(e, i + 1)}
+                  />
+                ))}
             </div>
             <p className="hint num">
               {source.file.name}・{source.width} × {source.height}・
               {formatSize(source.file.size)}
+            </p>
+            <p className="hint">
+              {m.split.dragHint}
+              {customBounds && (
+                <>
+                  {' '}
+                  <button type="button" onClick={() => setCustomBounds(null)}>
+                    {m.split.resetLines}
+                  </button>
+                </>
+              )}
             </p>
           </section>
 
@@ -191,7 +253,14 @@ export default function SplitTab() {
             <div className="options">
               <label>
                 {m.split.countLabel}
-                <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                <select
+                  value={count}
+                  onChange={(e) => {
+                    setCount(Number(e.target.value))
+                    // 張數變了，分割線回到平均分割
+                    setCustomBounds(null)
+                  }}
+                >
                   {COUNT_CHOICES.map((n) => (
                     <option key={n} value={n}>
                       {m.split.countOption(n)}
@@ -242,30 +311,36 @@ export default function SplitTab() {
                   disabled={busy}
                 />
               </div>
+              {partRows.map((row, r) => (
               <div
+                key={r}
                 className="parts-row"
-                style={{ gridTemplateColumns: `repeat(${Math.min(count, MAX_RESULT_COLUMNS)}, 1fr)` }}
+                // 欄寬照各張的寬度比例分配，每張縮圖的高度才會一致（分割線可能被拖成不等寬）
+                style={{ gridTemplateColumns: row.map((p) => `minmax(0,${p.width}fr)`).join(' ') }}
               >
-                {parts.map((p) => (
+                {row.map((p) => (
                   <figure key={p.name}>
                     <img src={p.url} alt={p.name} />
                     <figcaption>
-                      <span>
+                      <span className="part-info">
                         {p.width} × {p.height}・{formatSize(p.blob.size)}
                       </span>
                       <button
                         disabled={busy}
+                        aria-label={m.common.download}
                         onClick={() => {
                           trackSaveResult({ tool: 'split', method: 'single', blobs: [p.blob], splitParts: count })
                           downloadBlob(p.blob, p.name)
                         }}
                       >
-                        {m.common.download}
+                        <span className="dl-text">{m.common.download}</span>
+                        <span className="dl-icon" aria-hidden="true">↓</span>
                       </button>
                     </figcaption>
                   </figure>
                 ))}
               </div>
+              ))}
               <p className="hint">{m.split.numbering(count)}</p>
             </section>
           )}
