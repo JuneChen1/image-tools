@@ -69,6 +69,13 @@ describe('assertCombineFits：解碼前先檢查合併後的尺寸', () => {
     )
   })
 
+  it('寬度超過 Canvas 上限也丟 canvasTooLarge（像素不多的極寬圖）', () => {
+    const sizes = [{ width: 40000, height: 50 }]
+    expect(() => assertCombineFits(sizes, false)).toThrowError(
+      expect.objectContaining({ code: 'canvasTooLarge' }),
+    )
+  })
+
   it('丟出的是 ImageError', () => {
     const sizes = [{ width: 8000, height: 8000 }, { width: 8000, height: 8000 }]
     expect(() => assertCombineFits(sizes, false)).toThrow(ImageError)

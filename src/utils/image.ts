@@ -220,7 +220,7 @@ export function assertCombineFits(
 ): CombineLayout {
   const layout = combineLayout(sizes, divider)
   if (layout.width * layout.height > MAX_PIXELS) throw new ImageError('tooLarge', MAX_PIXELS / 1_000_000)
-  if (layout.height > MAX_CANVAS_EDGE) throw new ImageError('canvasTooLarge')
+  if (layout.width > MAX_CANVAS_EDGE || layout.height > MAX_CANVAS_EDGE) throw new ImageError('canvasTooLarge')
   return layout
 }
 
