@@ -32,11 +32,20 @@ interface Result {
   unchanged?: boolean
 }
 
+/** 按下按鈕當下的清單與設定；之後再改設定或加檔案，都要等使用者再按一次才會套用 */
+interface Run {
+  files: File[]
+  choice: FormatChoice
+  quality: number
+  maxEdge: number
+  background: string
+}
+
 /** 0 代表不限制 */
 const MAX_EDGE_CHOICES = [0, 4096, 2048, 1920, 1280]
 
 /**
- * 清單內最多幾張。每次改設定都會把清單全部重做，AVIF 又很慢（約 5–12 秒一張），
+ * 清單內最多幾張。每次按下按鈕都會把清單全部重做，AVIF 又很慢（約 5–12 秒一張），
  * 結果也全留在記憶體裡，張數太多等待太久、手機也容易記憶體不足
  */
 const MAX_FILES = 10
@@ -57,6 +66,8 @@ export default function BatchTab({ mode }: { mode: Mode }) {
   const [background, setBackground] = useState('#ffffff')
   const [results, setResults] = useState<Result[]>([])
   const [busy, setBusy] = useState(false)
+  // 使用者按下按鈕才會設定；null 代表還沒處理過
+  const [run, setRun] = useState<Run | null>(null)
   // 目前畫面上顯示的結果縮圖網址；新結果出來後才釋放，處理期間舊縮圖不會變成破圖
   const resultUrlsRef = useRef<string[]>([])
   const reportOnce = useRef(createOnce())
@@ -66,12 +77,13 @@ export default function BatchTab({ mode }: { mode: Mode }) {
   useEffect(() => () => resultUrlsRef.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
   useEffect(() => {
-    if (files.length === 0) return
+    if (!run) return
+    const { files, choice, quality, maxEdge, background } = run
     const controller = new AbortController()
     const { signal } = controller
     const urls: string[] = []
 
-    const timer = setTimeout(async () => {
+    void (async () => {
       setBusy(true)
       const next: Result[] = []
       for (const file of files) {
@@ -93,7 +105,7 @@ export default function BatchTab({ mode }: { mode: Mode }) {
           if (signal.aborted) return
           const failure = e instanceof ImageError ? e : new ImageError('readFailed')
           next.push({ file, name, error: failure })
-          // 改設定會把整個清單重新處理，同一個檔案的同一個錯誤只回報一次
+          // 重新處理會把整個清單再做一次，同一個檔案的同一個錯誤只回報一次
           if (reportOnce.current(`${file.name}|${file.size}|${file.lastModified}|${failure.code}|${format}`)) {
             trackError(mode, failure, format)
           }
@@ -106,14 +118,23 @@ export default function BatchTab({ mode }: { mode: Mode }) {
       previous.forEach((u) => URL.revokeObjectURL(u))
       setResults(next)
       setBusy(false)
-    }, 250)
+    })()
 
     return () => {
       controller.abort()
-      clearTimeout(timer)
       urls.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [files, choice, quality, maxEdge, background, suffix, mode])
+  }, [run, suffix, mode])
+
+  // 檔案或設定和上次處理時不同：畫面上的結果（若有）不是目前這組條件的
+  const stale =
+    files.length > 0 &&
+    (!run ||
+      run.files !== files ||
+      run.choice !== choice ||
+      run.quality !== quality ||
+      run.maxEdge !== maxEdge ||
+      run.background !== background)
 
   const done = results.filter((r) => r.blob)
   const totalBefore = done.reduce((sum, r) => sum + r.file.size, 0)
@@ -156,6 +177,7 @@ export default function BatchTab({ mode }: { mode: Mode }) {
               onClick={() => {
                 resultUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
                 resultUrlsRef.current = []
+                setRun(null)
                 setFiles([])
                 setResults([])
                 setBusy(false)
@@ -220,6 +242,16 @@ export default function BatchTab({ mode }: { mode: Mode }) {
           {choice === 'image/avif' && <p className="hint">{m.common.avifSlowNote}</p>}
           {/* 第一輪結果出來前還沒有結果區，處理中的提示要放在這裡才看得到 */}
           {busy && results.length === 0 && <p className="hint">{m.common.processing}</p>}
+          <div className="card-actions-row">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || !stale}
+              onClick={() => setRun({ files, choice, quality, maxEdge, background })}
+            >
+              {mode === 'compress' ? m.batch.compressAction : m.batch.convertAction}
+            </button>
+          </div>
         </section>
       )}
 

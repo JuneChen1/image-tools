@@ -82,6 +82,8 @@ export const ja: Messages = {
     compressDropLabel: (max) => `圧縮する画像を選択（複数選択可、最大 ${max} 枚）`,
     convertDropLabel: (max) => `変換する画像を選択（複数選択可、最大 ${max} 枚）`,
     settingsTitle: '設定',
+    compressAction: '圧縮する',
+    convertAction: '変換する',
     keepFormat: '元の形式を維持',
     maxEdgeLabel: '長辺の上限',
     unlimited: '制限なし',

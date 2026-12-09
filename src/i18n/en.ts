@@ -84,6 +84,8 @@ export const en: Messages = {
     compressDropLabel: (max) => `Choose images to compress (up to ${max})`,
     convertDropLabel: (max) => `Choose images to convert (up to ${max})`,
     settingsTitle: 'Settings',
+    compressAction: 'Compress',
+    convertAction: 'Convert',
     keepFormat: 'Keep original format',
     maxEdgeLabel: 'Max dimension',
     unlimited: 'No limit',

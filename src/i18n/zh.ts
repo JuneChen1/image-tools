@@ -78,6 +78,8 @@ export const zh = {
     compressDropLabel: (max: number) => `選擇要壓縮的圖片（可多選，最多 ${max} 張）`,
     convertDropLabel: (max: number) => `選擇要轉檔的圖片（可多選，最多 ${max} 張）`,
     settingsTitle: '設定',
+    compressAction: '開始壓縮',
+    convertAction: '開始轉檔',
     keepFormat: '維持原格式',
     maxEdgeLabel: '最長邊上限',
     unlimited: '不限制',
