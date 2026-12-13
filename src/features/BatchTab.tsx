@@ -30,6 +30,8 @@ interface Result {
   error?: ImageError
   /** 壓縮後沒有變小，輸出的是原檔 */
   unchanged?: boolean
+  /** 產生這筆結果時的輸出設定（settingsKey）；相同就能沿用，不用重做 */
+  settings: string
 }
 
 /** 按下按鈕當下的清單與設定；之後再改設定或加檔案，都要等使用者再按一次才會套用 */
@@ -41,11 +43,15 @@ interface Run {
   background: string
 }
 
+/** 會影響輸出內容的設定 */
+const settingsKey = ({ choice, quality, maxEdge, background }: Run) =>
+  `${choice}|${quality}|${maxEdge}|${background}`
+
 /** 0 代表不限制 */
 const MAX_EDGE_CHOICES = [0, 4096, 2048, 1920, 1280]
 
 /**
- * 清單內最多幾張。每次按下按鈕都會把清單全部重做，AVIF 又很慢（約 5–12 秒一張），
+ * 清單內最多幾張。改設定後按下按鈕會把清單全部重做，AVIF 又很慢（約 5–12 秒一張），
  * 結果也全留在記憶體裡，張數太多等待太久、手機也容易記憶體不足
  */
 const MAX_FILES = 10
@@ -68,13 +74,13 @@ export default function BatchTab({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false)
   // 使用者按下按鈕才會設定；null 代表還沒處理過
   const [run, setRun] = useState<Run | null>(null)
-  // 目前畫面上顯示的結果縮圖網址；新結果出來後才釋放，處理期間舊縮圖不會變成破圖
-  const resultUrlsRef = useRef<string[]>([])
+  // 目前畫面上顯示的結果；下次處理時沿用，被換掉的要等新結果出來才釋放縮圖網址，處理期間舊縮圖不會變成破圖
+  const shownRef = useRef<Result[]>([])
   const reportOnce = useRef(createOnce())
 
   const { zipName, suffix } = OUTPUT[mode]
 
-  useEffect(() => () => resultUrlsRef.current.forEach((u) => URL.revokeObjectURL(u)), [])
+  useEffect(() => () => shownRef.current.forEach((r) => r.url && URL.revokeObjectURL(r.url)), [])
 
   useEffect(() => {
     if (!run) return
@@ -86,7 +92,17 @@ export default function BatchTab({ mode }: { mode: Mode }) {
     void (async () => {
       setBusy(true)
       const next: Result[] = []
+      const settings = settingsKey(run)
       for (const file of files) {
+        // 同一個檔案、同樣設定已經成功處理過：直接沿用，不重新讀原始檔（原始檔之後可能被移走或改掉）。
+        // 上次失敗的會再試一次
+        const reused = shownRef.current.find(
+          (r) => r.file === file && r.settings === settings && r.blob,
+        )
+        if (reused) {
+          next.push(reused)
+          continue
+        }
         const format = resolveOutputFormat(file.type, choice)
         const name = `${baseName(file.name)}${suffix}.${FORMAT_EXT[format]}`
         try {
@@ -100,22 +116,31 @@ export default function BatchTab({ mode }: { mode: Mode }) {
           const finalBlob = keepOriginal ? file : blob
           const url = URL.createObjectURL(finalBlob)
           urls.push(url)
-          next.push({ file, name, blob: finalBlob, url, width, height, unchanged: keepOriginal })
+          next.push({
+            file,
+            name,
+            blob: finalBlob,
+            url,
+            width,
+            height,
+            unchanged: keepOriginal,
+            settings,
+          })
         } catch (e) {
           if (signal.aborted) return
           const failure = e instanceof ImageError ? e : new ImageError('readFailed')
-          next.push({ file, name, error: failure })
-          // 重新處理會把整個清單再做一次，同一個檔案的同一個錯誤只回報一次
+          next.push({ file, name, error: failure, settings })
+          // 失敗的檔案每次處理都會重試，同一個檔案的同一個錯誤只回報一次
           if (reportOnce.current(`${file.name}|${file.size}|${file.lastModified}|${failure.code}|${format}`)) {
             trackError(mode, failure, format)
           }
         }
       }
-      // 新結果接手顯示後，才釋放舊的縮圖網址
-      const previous = resultUrlsRef.current
-      resultUrlsRef.current = [...urls]
+      // 新結果接手顯示後，才釋放沒沿用到的舊縮圖網址
+      const previous = shownRef.current
+      shownRef.current = next
       urls.length = 0
-      previous.forEach((u) => URL.revokeObjectURL(u))
+      previous.forEach((r) => r.url && !next.includes(r) && URL.revokeObjectURL(r.url))
       setResults(next)
       setBusy(false)
     })()
@@ -175,8 +200,8 @@ export default function BatchTab({ mode }: { mode: Mode }) {
             <h2>{m.batch.settingsTitle}</h2>
             <button
               onClick={() => {
-                resultUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
-                resultUrlsRef.current = []
+                shownRef.current.forEach((r) => r.url && URL.revokeObjectURL(r.url))
+                shownRef.current = []
                 setRun(null)
                 setFiles([])
                 setResults([])
