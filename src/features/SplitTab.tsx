@@ -170,6 +170,11 @@ export default function SplitTab() {
         setBusy(false)
       } catch (e) {
         if (controller.signal.aborted) return
+        // 這組設定失敗了，就不要再顯示上一組設定的切片，免得下載到不是目前設定的檔案
+        partUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
+        partUrlsRef.current = []
+        setParts([])
+        setPartsFile(null)
         setError(e)
         setBusy(false)
         // 改設定會重新處理，同一個檔案的同一個錯誤只回報一次
