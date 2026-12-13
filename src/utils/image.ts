@@ -46,6 +46,7 @@ export function resolveOutputFormat(fileType: string, choice: FormatChoice): For
 export type ImageErrorCode =
   | 'canvasTooLarge'
   | 'encodeFailed'
+  | 'fileUnreadable'
   | 'formatUnsupported'
   | 'readFailed'
   | 'tooNarrow'

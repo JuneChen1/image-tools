@@ -80,6 +80,7 @@ const KNOWN_ERROR_CODES = new Set([
   'canvasTooLarge',
   'encodeFailed',
   'formatUnsupported',
+  'fileUnreadable',
   'readFailed',
   'shareFailed',
   'zipFailed',

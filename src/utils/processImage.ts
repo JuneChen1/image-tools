@@ -176,20 +176,42 @@ async function probeOnMainThread(file: File): Promise<ProbeResult> {
 }
 
 /**
+ * 解碼失敗時再確認原始檔還讀不讀得到。加入之後檔案被移走、刪除或改過，瀏覽器就讀不到內容，
+ * 這時要請使用者重新加入，不能說成格式有問題
+ */
+export async function explainFailure(error: unknown, files: File[]): Promise<unknown> {
+  if (!(error instanceof ImageError) || error.code !== 'readFailed') return error
+  try {
+    await Promise.all(files.map((file) => file.slice(0, 1).arrayBuffer()))
+    return error
+  } catch {
+    return new ImageError('fileUnreadable')
+  }
+}
+
+/**
  * 先試 Worker；只有 Worker 本身用不了（建立或載入失敗）才改用主執行緒，之後也都走主執行緒。
  * 處理途中出的錯（圖片問題、崩潰）照實回報，不在主執行緒重跑
  */
-async function withFallback<T>(inWorker: () => Promise<T>, onMainThread: () => Promise<T>): Promise<T> {
-  if (workerSupported()) {
-    try {
-      return await inWorker()
-    } catch (error) {
-      if (!(error instanceof WorkerUnavailableError)) throw error
-      console.warn('Image worker unavailable, falling back to main thread', error)
-      workerBroken = true
+async function withFallback<T>(
+  files: File[],
+  inWorker: () => Promise<T>,
+  onMainThread: () => Promise<T>,
+): Promise<T> {
+  try {
+    if (workerSupported()) {
+      try {
+        return await inWorker()
+      } catch (error) {
+        if (!(error instanceof WorkerUnavailableError)) throw error
+        console.warn('Image worker unavailable, falling back to main thread', error)
+        workerBroken = true
+      }
     }
+    return await onMainThread()
+  } catch (error) {
+    throw await explainFailure(error, files)
   }
-  return onMainThread()
 }
 
 /**
@@ -202,6 +224,7 @@ export function processImage(
   signal?: AbortSignal,
 ): Promise<RenderResult[]> {
   return withFallback(
+    [file],
     async () => {
       const response = await dispatch((id) => ({ type: 'render', id, file, jobs }), signal)
       if (!('results' in response)) throw new Error('unexpected worker response')
@@ -218,6 +241,7 @@ export function combineImages(
   signal?: AbortSignal,
 ): Promise<RenderResult> {
   return withFallback(
+    files,
     async () => {
       const response = await dispatch((id) => ({ type: 'combine', id, files, options }), signal)
       if (!('results' in response)) throw new Error('unexpected worker response')
@@ -230,6 +254,7 @@ export function combineImages(
 /** 取得圖片尺寸；HEIC 等瀏覽器無法直接顯示的格式另外附上預覽圖 */
 export function probeImage(file: File, signal?: AbortSignal): Promise<ProbeResult> {
   return withFallback(
+    [file],
     async () => {
       const response = await dispatch((id) => ({ type: 'probe', id, file }), signal)
       if (!('probe' in response)) throw new Error('unexpected worker response')

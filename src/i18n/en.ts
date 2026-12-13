@@ -44,6 +44,8 @@ export const en: Messages = {
     canvasTooLarge: 'This image is too large for the browser to process',
     encodeFailed: 'The browser could not export the image',
     formatUnsupported: (format) => `This browser cannot export ${format}`,
+    fileUnreadable:
+      'Unable to read the original file (it may have been moved or deleted). Please remove and re-add it.',
     readFailed: 'Could not read this image. Please check the file format.',
     tooNarrow: (count) => `The image is too narrow to split into ${count} parts`,
     tooLarge: (megapixels) =>

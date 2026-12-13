@@ -27,6 +27,8 @@ export function describeError(error: unknown, m: Messages): string {
       return m.errors.canvasTooLarge
     case 'encodeFailed':
       return m.errors.encodeFailed
+    case 'fileUnreadable':
+      return m.errors.fileUnreadable
     case 'readFailed':
       return m.errors.readFailed
     case 'formatUnsupported':

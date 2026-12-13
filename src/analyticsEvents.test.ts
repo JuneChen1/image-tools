@@ -182,6 +182,7 @@ describe('errorEventOf', () => {
     'canvasTooLarge',
     'encodeFailed',
     'formatUnsupported',
+    'fileUnreadable',
     'readFailed',
     'shareFailed',
     'zipFailed',

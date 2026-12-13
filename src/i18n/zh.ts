@@ -39,6 +39,7 @@ export const zh = {
     canvasTooLarge: '圖片太大，瀏覽器無法處理',
     encodeFailed: '瀏覽器無法輸出圖片',
     formatUnsupported: (format: string) => `這個瀏覽器不支援輸出 ${format}`,
+    fileUnreadable: '無法讀取原始檔案，檔案可能已被移動或刪除，請移除後重新加入。',
     readFailed: '無法讀取這張圖片，請確認格式是否正確',
     tooNarrow: (count: number) => `圖片寬度太小，無法分割成 ${count} 張`,
     tooLarge: (megapixels: number) => `圖片像素過多（上限 ${megapixels * 100} 萬像素），已略過`,

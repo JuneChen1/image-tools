@@ -130,6 +130,7 @@ describe('describeError', () => {
     canvasTooLarge: new ImageError('canvasTooLarge'),
     encodeFailed: new ImageError('encodeFailed'),
     formatUnsupported: new ImageError('formatUnsupported', 'image/avif'),
+    fileUnreadable: new ImageError('fileUnreadable'),
     readFailed: new ImageError('readFailed'),
     tooNarrow: new ImageError('tooNarrow', 3),
     tooLarge: new ImageError('tooLarge', 64),

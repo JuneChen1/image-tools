@@ -42,6 +42,8 @@ export const ja: Messages = {
     canvasTooLarge: '画像が大きすぎて、ブラウザで処理できません',
     encodeFailed: 'ブラウザで画像を出力できませんでした',
     formatUnsupported: (format) => `このブラウザは ${format} の出力に対応していません`,
+    fileUnreadable:
+      '元のファイルを開けません。移動または削除された可能性があります。リストから削除してから、再度追加してください。',
     readFailed: 'この画像を読み込めませんでした。ファイル形式が正しいかご確認ください。',
     tooNarrow: (count) => `画像の幅が小さすぎて、${count} 枚に分割できません`,
     tooLarge: (megapixels) => `画像の画素数が多すぎるため（上限 ${megapixels * 100} 万画素）、スキップしました`,
