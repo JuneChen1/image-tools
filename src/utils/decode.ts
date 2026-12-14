@@ -36,22 +36,31 @@ function getLibheif(): Promise<Libheif> {
 /** 用 WebAssembly 解 HEIC。解碼器只有遇到 HEIC 才動態載入 */
 async function decodeHeic(file: File): Promise<ImageBitmap> {
   const libheif = await getLibheif()
+  const data = new Uint8Array(await file.arrayBuffer())
 
-  const images = new libheif.HeifDecoder().decode(new Uint8Array(await file.arrayBuffer()))
-  const image = images[0]
-  if (!image) throw new Error('HEIC contains no image')
+  const decoder = new libheif.HeifDecoder()
+  let images: ReturnType<typeof decoder.decode> = []
+  try {
+    images = decoder.decode(data)
+    const image = images[0]
+    if (!image) throw new Error('HEIC contains no image')
 
-  const width = image.get_width()
-  const height = image.get_height()
-  // 先擋像素過多的圖，再配置緩衝區（約 4 位元組 × 像素數），避免還沒檢查就把記憶體用光
-  if (width * height > MAX_PIXELS) throw new ImageError('tooLarge', MAX_MEGAPIXELS)
-  const target = { data: new Uint8ClampedArray(width * height * 4), width, height }
-  await new Promise<void>((resolve, reject) => {
-    image.display(target, (result) =>
-      result ? resolve() : reject(new Error('HEIF processing error')),
-    )
-  })
-  return createImageBitmap(new ImageData(target.data, width, height))
+    const width = image.get_width()
+    const height = image.get_height()
+    // 先擋像素過多的圖，再配置緩衝區（約 4 位元組 × 像素數），避免還沒檢查就把記憶體用光
+    if (width * height > MAX_PIXELS) throw new ImageError('tooLarge', MAX_MEGAPIXELS)
+    const target = { data: new Uint8ClampedArray(width * height * 4), width, height }
+    await new Promise<void>((resolve, reject) => {
+      image.display(target, (result) =>
+        result ? resolve() : reject(new Error('HEIF processing error')),
+      )
+    })
+    return await createImageBitmap(new ImageData(target.data, width, height))
+  } finally {
+    // WebAssembly 的記憶體不會自動回收，不釋放的話每解一張 HEIC 就多占一些
+    images.forEach((item) => item.free())
+    if (decoder.decoder) libheif.heif_context_free(decoder.decoder)
+  }
 }
 
 /**

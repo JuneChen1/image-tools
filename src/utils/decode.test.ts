@@ -1,7 +1,34 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { decodeImage, isHeicFile } from './decode'
 import { ImageError } from './image'
 import { MAX_MEGAPIXELS, MAX_PIXELS } from './limits'
+
+const heif = vi.hoisted(() => ({
+  width: 4,
+  height: 3,
+  displayOk: true,
+  free: vi.fn(),
+  contextFree: vi.fn(),
+}))
+
+vi.mock('libheif-js/libheif-wasm/libheif-bundle.mjs', () => ({
+  default: () => ({
+    HeifDecoder: class {
+      decoder = 123
+      decode() {
+        const image = {
+          get_width: () => heif.width,
+          get_height: () => heif.height,
+          display: (target: unknown, callback: (result: unknown) => void) =>
+            callback(heif.displayOk ? target : null),
+          free: heif.free,
+        }
+        return [image, { ...image }]
+      }
+    },
+    heif_context_free: heif.contextFree,
+  }),
+}))
 
 const file = (name: string, type = '') => ({ name, type }) as File
 
@@ -90,5 +117,47 @@ describe('decodeImage 的解碼失敗', () => {
     const original = new Error('decode failed')
     vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(original))
     await expect(decodeImage(file('broken.png', 'image/png'))).rejects.toBe(original)
+  })
+})
+
+describe('HEIC 解碼後釋放 WebAssembly 記憶體', () => {
+  const heicFile = { name: 'a.heic', type: '', arrayBuffer: async () => new ArrayBuffer(8) } as File
+
+  beforeEach(() => {
+    Object.assign(heif, { width: 4, height: 3, displayOk: true })
+    heif.free.mockClear()
+    heif.contextFree.mockClear()
+    // 第一次（原生解碼）失敗，才會走到 HEIC 解碼器；第二次是用解出來的像素建立 ImageBitmap
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockRejectedValueOnce(new Error('unsupported')).mockResolvedValue({ width: 4, height: 3 }),
+    )
+    vi.stubGlobal('ImageData', class {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const expectReleased = () => {
+    expect(heif.free).toHaveBeenCalledTimes(2) // 檔案裡的每一張都要釋放
+    expect(heif.contextFree).toHaveBeenCalledExactlyOnceWith(123)
+  }
+
+  it('解碼成功', async () => {
+    await decodeImage(heicFile)
+    expectReleased()
+  })
+
+  it('像素太多', async () => {
+    Object.assign(heif, { width: MAX_PIXELS + 1, height: 1 })
+    await expect(decodeImage(heicFile)).rejects.toMatchObject({ code: 'tooLarge' })
+    expectReleased()
+  })
+
+  it('解碼失敗', async () => {
+    heif.displayOk = false
+    await expect(decodeImage(heicFile)).rejects.toThrow('HEIF processing error')
+    expectReleased()
   })
 })
