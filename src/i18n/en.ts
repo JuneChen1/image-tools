@@ -50,6 +50,8 @@ export const en: Messages = {
     tooNarrow: (count) => `The image is too narrow to split into ${count} parts`,
     tooLarge: (megapixels) =>
       `This image has too many pixels (limit ${megapixels} megapixels). Skipped.`,
+    webpTooLarge: (pixels) =>
+      `WebP allows at most ${pixels} pixels per side. Choose PNG or JPEG instead.`,
   },
   split: {
     dropLabel: 'Choose an image to split',

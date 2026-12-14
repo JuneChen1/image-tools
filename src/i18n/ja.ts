@@ -47,6 +47,7 @@ export const ja: Messages = {
     readFailed: 'この画像を読み込めませんでした。ファイル形式が正しいかご確認ください。',
     tooNarrow: (count) => `画像の幅が小さすぎて、${count} 枚に分割できません`,
     tooLarge: (megapixels) => `画像の画素数が多すぎるため（上限 ${megapixels * 100} 万画素）、スキップしました`,
+    webpTooLarge: (pixels) => `WebP は一辺 ${pixels} ピクセルまでです。PNG か JPEG を選んでください`,
   },
   split: {
     dropLabel: '分割する画像を選択',

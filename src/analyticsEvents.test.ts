@@ -186,6 +186,7 @@ describe('errorEventOf', () => {
     'readFailed',
     'shareFailed',
     'zipFailed',
+    'webpTooLarge',
   ])(
     '%s 算 processing_error，並帶輸出格式',
     (code) => {

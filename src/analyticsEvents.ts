@@ -83,6 +83,7 @@ const KNOWN_ERROR_CODES = new Set([
   'fileUnreadable',
   'readFailed',
   'shareFailed',
+  'webpTooLarge',
   'zipFailed',
 ])
 

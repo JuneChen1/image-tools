@@ -37,5 +37,7 @@ export function describeError(error: unknown, m: Messages): string {
       return m.errors.tooNarrow(Number(error.detail))
     case 'tooLarge':
       return m.errors.tooLarge(Number(error.detail))
+    case 'webpTooLarge':
+      return m.errors.webpTooLarge(Number(error.detail))
   }
 }

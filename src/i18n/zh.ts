@@ -43,6 +43,7 @@ export const zh = {
     readFailed: '無法讀取這張圖片，請確認格式是否正確',
     tooNarrow: (count: number) => `圖片寬度太小，無法分割成 ${count} 張`,
     tooLarge: (megapixels: number) => `圖片像素過多（上限 ${megapixels * 100} 萬像素），已略過`,
+    webpTooLarge: (pixels: number) => `WebP 單邊最多 ${pixels} 像素，請改用 PNG 或 JPEG`,
   },
   split: {
     dropLabel: '選擇要分割的圖片',

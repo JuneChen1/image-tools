@@ -134,6 +134,7 @@ describe('describeError', () => {
     readFailed: new ImageError('readFailed'),
     tooNarrow: new ImageError('tooNarrow', 3),
     tooLarge: new ImageError('tooLarge', 64),
+    webpTooLarge: new ImageError('webpTooLarge', 16383),
   }
 
   it.each(Object.entries(samples))('%s：中、英、日都有訊息，且不是通用的失敗訊息', (_code, error) => {

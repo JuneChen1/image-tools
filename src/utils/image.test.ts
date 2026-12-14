@@ -5,8 +5,10 @@ import {
   ImageError,
   assertCombineFits,
   baseName,
+  combineBlobs,
   combineLayout,
   formatSize,
+  renderBlob,
   resolveOutputFormat,
   shouldKeepOriginal,
   splitBounds,
@@ -238,5 +240,31 @@ describe('shouldKeepOriginal', () => {
 
   it('限制了最長邊時照使用者選的輸出', () => {
     expect(shouldKeepOriginal(png, { size: 150 }, 'image/png', 1920)).toBe(false)
+  })
+})
+
+describe('WebP 的單邊上限（超過時 Chrome 會默默裁掉，要自己擋）', () => {
+  // 在建立 Canvas 之前就擋下，所以不需要瀏覽器環境
+  const bitmap = (width: number, height: number) => ({ width, height }) as ImageBitmap
+  const rejected = { code: 'webpTooLarge', detail: 16383 }
+
+  it.each([
+    [100, 16384],
+    [16384, 100],
+  ])('單張 %i×%i 輸出 WebP 被擋', async (width, height) => {
+    await expect(
+      renderBlob(bitmap(width, height), { format: 'image/webp', quality: 0.9, background: '#ffffff' }),
+    ).rejects.toMatchObject(rejected)
+  })
+
+  it('合併後超過上限也被擋', async () => {
+    await expect(
+      combineBlobs([bitmap(1000, 9000), bitmap(1000, 9000)], {
+        format: 'image/webp',
+        quality: 0.9,
+        divider: false,
+        dividerColor: '#ffffff',
+      }),
+    ).rejects.toMatchObject(rejected)
   })
 })

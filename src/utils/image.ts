@@ -51,6 +51,7 @@ export type ImageErrorCode =
   | 'readFailed'
   | 'tooNarrow'
   | 'tooLarge'
+  | 'webpTooLarge'
 
 /** 錯誤只帶代碼與參數，顯示文字交給 i18n，這樣切換語言時訊息會跟著變 */
 export class ImageError extends Error {
@@ -116,6 +117,19 @@ function createSurface(width: number, height: number): Surface {
   }
 }
 
+/** WebP 格式本身的單邊上限 */
+const MAX_WEBP_EDGE = 16383
+
+/**
+ * 輸出格式裝不下這個尺寸就丟 ImageError。超過上限的 WebP，Chrome 不會回報失敗，
+ * 而是默默裁掉超出的部分，所以要自己擋
+ */
+function assertFormatFits(width: number, height: number, format: Format) {
+  if (format === 'image/webp' && Math.max(width, height) > MAX_WEBP_EDGE) {
+    throw new ImageError('webpTooLarge', MAX_WEBP_EDGE)
+  }
+}
+
 /** 這個函式不使用 document，主執行緒與 Web Worker 都能呼叫 */
 export async function renderBlob(
   bitmap: ImageBitmap,
@@ -127,6 +141,7 @@ export async function renderBlob(
     options.maxEdge && longEdge > options.maxEdge ? options.maxEdge / longEdge : 1
   const width = Math.max(1, Math.round(crop.w * scale))
   const height = Math.max(1, Math.round(crop.h * scale))
+  assertFormatFits(width, height, options.format)
 
   const surface = createSurface(width, height)
   const { ctx } = surface
@@ -232,6 +247,7 @@ export async function combineBlobs(
 ): Promise<RenderResult> {
   const layout = assertCombineFits(bitmaps, options.divider)
   const { width, height } = layout
+  assertFormatFits(width, height, options.format)
 
   const surface = createSurface(width, height)
   const { ctx } = surface
