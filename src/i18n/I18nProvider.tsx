@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { en } from './en'
 import { ja } from './ja'
-import { isLang, langFromBrowser, type Lang } from './lang'
+import { isLang, langFromBrowser, langUrl, type Lang } from './lang'
 import { I18nContext } from './useI18n'
 import { zh } from './zh'
 
@@ -28,7 +28,7 @@ function preferredLang(): Lang {
   return langFromBrowser(navigator.language)
 }
 
-const pathFor = (lang: Lang) => `${BASE}${lang}/`
+const urlFor = (lang: Lang) => langUrl(BASE, lang, location)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => langFromPath() ?? preferredLang())
@@ -36,7 +36,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   // 網址沒有語言（例如首頁、404）時，補上語言路徑
   useEffect(() => {
-    if (langFromPath() !== lang) history.replaceState(null, '', pathFor(lang))
+    if (langFromPath() !== lang) history.replaceState(null, '', urlFor(lang))
   }, [lang])
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {
       // localStorage 不可用時忽略
     }
-    history.pushState(null, '', pathFor(next))
+    history.pushState(null, '', urlFor(next))
   }, [])
 
   const value = useMemo(() => ({ lang, m, setLang }), [lang, m, setLang])
