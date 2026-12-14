@@ -15,6 +15,7 @@ export const en: Messages = {
     settings: 'Privacy Settings',
   },
   common: {
+    reading: 'Reading images…',
     download: 'Download',
     downloadAll: 'Download all (ZIP)',
     share: 'Share / Save to Photos',

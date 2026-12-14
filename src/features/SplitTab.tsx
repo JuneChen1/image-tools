@@ -52,20 +52,19 @@ export default function SplitTab() {
   // 新選的檔案讀不了的原因；和切圖處理的錯誤分開，下一次選檔時才能只清掉這個
   const [loadError, setLoadError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  // 正在讀取新選的圖；大張 HEIC 要好幾秒
+  const [reading, setReading] = useState(false)
   const sourceRef = useRef<Source | null>(null)
   // 目前畫面上顯示的結果縮圖網址；新結果出來後才釋放，處理期間舊縮圖不會變成破圖
   const partUrlsRef = useRef<string[]>([])
-  // 連續選檔時，只採用最後一次選的結果
-  const probeTicketRef = useRef(0)
   const reportOnce = useRef(createOnce())
 
   async function handleFiles(files: File[]) {
-    const ticket = ++probeTicketRef.current
     trackFilesAdded('split', files)
+    setReading(true)
     try {
       // 取得寬高；HEIC 等瀏覽器無法直接顯示的格式會另外附上預覽圖。解碼在 Worker 內進行
       const info = await probeImage(files[0])
-      if (ticket !== probeTicketRef.current) return
       const next = {
         file: files[0],
         width: info.width,
@@ -79,11 +78,11 @@ export default function SplitTab() {
       setError(null)
       setLoadError(null)
     } catch (e) {
-      if (ticket !== probeTicketRef.current) return
       const failure = e instanceof ImageError ? e : new ImageError('readFailed')
       setLoadError(failure)
       trackError('split', failure, '')
     }
+    setReading(false)
   }
 
   useEffect(
@@ -207,9 +206,11 @@ export default function SplitTab() {
       <Dropzone
         tool="split"
         label={m.split.dropLabel}
+        disabled={reading}
         onFiles={handleFiles}
         onPick={() => setLoadError(null)}
       />
+      {reading && <p className="hint" role="status">{m.common.reading}</p>}
       {/* 選檔讀不了的錯誤放在上傳區旁；切圖處理失敗的錯誤放在設定區（見下方），使用者改設定時才看得到 */}
       {loadError != null && <p className="error">{describeError(loadError, m)}</p>}
 

@@ -13,6 +13,7 @@ export const zh = {
     settings: '隱私設定',
   },
   common: {
+    reading: '讀取圖片中…',
     download: '下載',
     downloadAll: '下載全部 (ZIP)',
     share: '分享 / 儲存到相簿',

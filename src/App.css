@@ -335,6 +335,11 @@ button.primary:disabled:hover {
   outline-offset: 4px;
 }
 
+.dropzone.disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
 .dropzone-icon {
   width: 36px;
   height: 36px;

@@ -15,6 +15,8 @@ interface Props {
   /** 清單裡已經有的檔案；再選到同一個檔案時略過並提示，不重複加入 */
   existing?: File[]
   label: string
+  /** 上一批檔案還在讀取時停用：不能點選，拖放進來的也不收 */
+  disabled?: boolean
   onFiles: (files: File[]) => void
   /** 每次選檔或拖放都會先呼叫，包含檔案全被略過、不會呼叫 onFiles 的情況；讓上層清掉上一次選檔留下的訊息 */
   onPick?: () => void
@@ -27,6 +29,7 @@ export default function Dropzone({
   currentCount = 0,
   existing,
   label,
+  disabled = false,
   onFiles,
   onPick,
 }: Props) {
@@ -40,6 +43,8 @@ export default function Dropzone({
   const [skipped, setSkipped] = useState(0)
 
   function pick(list: FileList | null) {
+    // 檔案選擇視窗開著時上傳區才變成停用，選回來的也要擋
+    if (disabled) return
     onPick?.()
     const dropped = Array.from(list ?? [])
     const result = selectFiles(dropped, { multiple, maxFiles, currentCount, existing })
@@ -55,19 +60,24 @@ export default function Dropzone({
   return (
     <div>
       <div
-        className={`dropzone${dragging ? ' dragging' : ''}`}
+        className={`dropzone${dragging ? ' dragging' : ''}${disabled ? ' disabled' : ''}`}
         role="button"
         tabIndex={0}
-        onClick={() => inputRef.current?.click()}
+        aria-disabled={disabled}
+        onClick={() => {
+          if (!disabled) inputRef.current?.click()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            inputRef.current?.click()
+            if (!disabled) inputRef.current?.click()
           }
         }}
         onDragOver={(e) => {
+          // 停用時也要攔下，瀏覽器才不會直接開啟檔案
           e.preventDefault()
-          setDragging(true)
+          if (disabled) e.dataTransfer.dropEffect = 'none'
+          else setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {

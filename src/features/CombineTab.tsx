@@ -47,6 +47,8 @@ export default function CombineTab() {
   // 被略過的檔案的原因；和合併的錯誤分開，合併成功才不會把它清掉
   const [loadError, setLoadError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  // 正在讀取新選的圖；這段期間停用上傳區，才不會重複加入或超過張數上限
+  const [reading, setReading] = useState(false)
   const nextIdRef = useRef(0)
   // 目前畫面上的縮圖網址；移除或離開頁面時才釋放
   const itemUrlsRef = useRef(new Set<string>())
@@ -56,6 +58,7 @@ export default function CombineTab() {
 
   async function handleFiles(files: File[]) {
     trackFilesAdded('combine', files)
+    setReading(true)
     // 一次選多張時各自讀尺寸；失敗的略過並顯示原因，成功的照選取順序加入
     const settled = await Promise.allSettled(files.map((file) => probeImage(file)))
     const added: Item[] = []
@@ -77,8 +80,8 @@ export default function CombineTab() {
       }
     })
     if (failure) setLoadError(failure)
-    // 讀取尺寸期間使用者可能又加了圖，超出上限的丟掉（它們的網址由下面的 effect 釋放）
-    setItems((old) => [...old, ...added].slice(0, MAX_IMAGES))
+    setItems((old) => [...old, ...added])
+    setReading(false)
   }
 
   function removeItem(id: number) {
@@ -102,7 +105,7 @@ export default function CombineTab() {
     setItems(next)
   }
 
-  // 縮圖網址只留給還在清單裡的圖：被移除或因超過上限被丟掉的，在這裡釋放
+  // 縮圖網址只留給還在清單裡的圖：被移除的在這裡釋放
   useEffect(() => {
     const live = new Set(items.map((item) => item.url))
     for (const url of itemUrlsRef.current) {
@@ -186,9 +189,11 @@ export default function CombineTab() {
         currentCount={items.length}
         existing={items.map((item) => item.file)}
         label={m.combine.dropLabel(MAX_IMAGES)}
+        disabled={reading}
         onFiles={handleFiles}
         onPick={() => setLoadError(null)}
       />
+      {reading && <p className="hint" role="status">{m.common.reading}</p>}
       {loadError != null && <p className="error">{describeError(loadError, m)}</p>}
       {error != null && <p className="error">{describeError(error, m)}</p>}
 

@@ -15,6 +15,7 @@ export const ja: Messages = {
     settings: 'プライバシー設定',
   },
   common: {
+    reading: '画像を読み込んでいます…',
     download: 'ダウンロード',
     downloadAll: 'すべてダウンロード（ZIP）',
     share: '共有 / 写真に保存',
