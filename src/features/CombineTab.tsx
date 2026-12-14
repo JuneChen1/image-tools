@@ -44,6 +44,8 @@ export default function CombineTab() {
   const [quality, setQuality] = useState(92)
   const [result, setResult] = useState<Combined | null>(null)
   const [error, setError] = useState<unknown>(null)
+  // 被略過的檔案的原因；和合併的錯誤分開，合併成功才不會把它清掉
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const nextIdRef = useRef(0)
   // 目前畫面上的縮圖網址；移除或離開頁面時才釋放
@@ -74,7 +76,7 @@ export default function CombineTab() {
         trackError('combine', failure, '')
       }
     })
-    setError(failure)
+    if (failure) setLoadError(failure)
     // 讀取尺寸期間使用者可能又加了圖，超出上限的丟掉（它們的網址由下面的 effect 釋放）
     setItems((old) => [...old, ...added].slice(0, MAX_IMAGES))
   }
@@ -185,7 +187,9 @@ export default function CombineTab() {
         existing={items.map((item) => item.file)}
         label={m.combine.dropLabel(MAX_IMAGES)}
         onFiles={handleFiles}
+        onPick={() => setLoadError(null)}
       />
+      {loadError != null && <p className="error">{describeError(loadError, m)}</p>}
       {error != null && <p className="error">{describeError(error, m)}</p>}
 
       {items.length > 0 && (
