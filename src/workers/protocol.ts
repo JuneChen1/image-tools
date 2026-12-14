@@ -36,7 +36,12 @@ export type OkResponse =
   | { id: number; ok: true; results: RenderResult[] }
   | { id: number; ok: true; probe: ProbeResult }
 
-/** Worker → 主執行緒 */
+/** Worker 的程式碼載入完成就先送一次，主執行緒用來分辨「載不進來」和「處理途中崩潰」 */
+export interface ReadyMessage {
+  type: 'ready'
+}
+
+/** 工作的回覆（Worker → 主執行緒，另外還有 ReadyMessage） */
 export type WorkerResponse =
   | OkResponse
   | { id: number; ok: false; code: ImageErrorCode; detail?: string | number }

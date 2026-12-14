@@ -1,4 +1,4 @@
-import type { OkResponse, WorkerRequest, WorkerResponse } from '../workers/protocol'
+import type { OkResponse, ReadyMessage, WorkerRequest, WorkerResponse } from '../workers/protocol'
 import { decodeImage, probeImageFile, type ProbeResult } from './decode'
 import {
   ImageError,
@@ -32,8 +32,8 @@ interface Pending {
 
 let worker: Worker | null = null
 let workerBroken = false
-/** 有過任何一次回覆，代表 Worker 的程式碼載得進來；之後再出事就是處理途中崩潰，不是用不了 */
-let workerResponded = false
+/** Worker 回報過載入完成，代表程式碼載得進來；之後再出事就是處理途中崩潰，不是用不了 */
+let workerLoaded = false
 let nextId = 0
 const pending = new Map<number, Pending>()
 
@@ -57,9 +57,12 @@ function getWorker(): Worker {
     type: 'module',
   })
 
-  created.onmessage = (event: MessageEvent<WorkerResponse>) => {
-    workerResponded = true
+  created.onmessage = (event: MessageEvent<WorkerResponse | ReadyMessage>) => {
     const response = event.data
+    if ('type' in response) {
+      workerLoaded = true
+      return
+    }
     const entry = pending.get(response.id)
     if (!entry) return // 已被取消的工作，結果直接丟掉
     pending.delete(response.id)
@@ -71,13 +74,13 @@ function getWorker(): Worker {
   }
 
   // Worker 載入或執行失敗：通知所有等待中的工作，並丟掉這個 Worker（下次會建新的）。
-  // 還沒回覆過就出錯是載入失敗，之後改用主執行緒；回覆過才出錯多半是大圖把記憶體用光，
+  // 還沒回報載入完成就出錯是載入失敗，之後改用主執行緒；載入後才出錯多半是大圖把記憶體用光，
   // 這時在主執行緒重跑只會讓整個分頁一起當掉，所以直接回報「圖片太大」
   created.onerror = (event) => {
     event.preventDefault()
     created.terminate()
     if (worker === created) worker = null
-    failAll(workerResponded ? new ImageError('canvasTooLarge') : new WorkerUnavailableError())
+    failAll(workerLoaded ? new ImageError('canvasTooLarge') : new WorkerUnavailableError())
   }
 
   worker = created

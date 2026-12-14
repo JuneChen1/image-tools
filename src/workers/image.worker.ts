@@ -1,11 +1,17 @@
 import { decodeImage, probeImageFile } from '../utils/decode'
 import { ImageError, combineBlobs, renderBlob, type RenderResult } from '../utils/image'
-import type { CombineRequest, RenderRequest, WorkerRequest, WorkerResponse } from './protocol'
+import type {
+  CombineRequest,
+  ReadyMessage,
+  RenderRequest,
+  WorkerRequest,
+  WorkerResponse,
+} from './protocol'
 
 // 不引入 WebWorker 型別庫（會與 DOM 型別衝突），只宣告用得到的部分
 interface WorkerScope {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null
-  postMessage: (message: WorkerResponse) => void
+  postMessage: (message: WorkerResponse | ReadyMessage) => void
 }
 
 const scope = self as unknown as WorkerScope
@@ -100,3 +106,5 @@ scope.onmessage = async (event) => {
     cancelled.delete(id)
   }
 }
+
+scope.postMessage({ type: 'ready' })
