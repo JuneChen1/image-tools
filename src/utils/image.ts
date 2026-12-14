@@ -284,7 +284,8 @@ export function baseName(filename: string): string {
 }
 
 /**
- * 同名檔案加上 (2)、(3)，避免 ZIP 內互相覆蓋。
+ * 同名檔案加上 (2)、(3)，避免 ZIP 內互相覆蓋。只有大小寫不同也算同名，
+ * 因為 Windows 與 macOS 解壓縮時不分大小寫。
  * 新產生的名字也會檢查有沒有被用過（例如輸入裡本來就有 "a (2).jpg"）
  */
 export function uniqueNames(names: string[]): string[] {
@@ -295,11 +296,12 @@ export function uniqueNames(names: string[]): string[] {
     const withCount = (count: number) =>
       dot > 0 ? `${name.slice(0, dot)} (${count})${name.slice(dot)}` : `${name} (${count})`
 
-    let count = lastCount.get(name) ?? 1
+    const key = name.toLowerCase()
+    let count = lastCount.get(key) ?? 1
     let candidate = name
-    while (used.has(candidate)) candidate = withCount(++count)
-    lastCount.set(name, count)
-    used.add(candidate)
+    while (used.has(candidate.toLowerCase())) candidate = withCount(++count)
+    lastCount.set(key, count)
+    used.add(candidate.toLowerCase())
     return candidate
   })
 }

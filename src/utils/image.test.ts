@@ -160,6 +160,10 @@ describe('uniqueNames', () => {
     expect(result.slice(0, 2)).toEqual(['a.jpg', 'a (2).jpg'])
   })
 
+  it('只有大小寫不同也算同名，保留各自原本的大小寫', () => {
+    expect(uniqueNames(['A.jpg', 'a.jpg', 'a.JPG'])).toEqual(['A.jpg', 'a (2).jpg', 'a (3).JPG'])
+  })
+
   it('沒有重複時原樣回傳', () => {
     expect(uniqueNames(['a.png', 'b.png'])).toEqual(['a.png', 'b.png'])
   })
