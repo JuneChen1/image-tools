@@ -24,9 +24,9 @@ export default function AnalyticsConsent() {
 
   return (
     <>
-      <footer className="app-foot">
-        <button onClick={() => setOpen(true)}>{m.consent.settings}</button>
-      </footer>
+      <button className="foot-settings" onClick={() => setOpen(true)}>
+        {m.consent.settings}
+      </button>
 
       {open && (
         <div className="consent" role="dialog" aria-label={m.consent.title}>

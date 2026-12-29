@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import AnalyticsConsent from './components/AnalyticsConsent'
+import SiteFooter from './components/SiteFooter'
 import BatchTab from './features/BatchTab'
 import CombineTab from './features/CombineTab'
 import SplitTab from './features/SplitTab'
@@ -104,7 +104,7 @@ function App() {
         <BatchTab mode="convert" />
       </div>
 
-      <AnalyticsConsent />
+      <SiteFooter />
     </main>
   )
 }

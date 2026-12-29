@@ -247,18 +247,54 @@ button.primary:disabled:hover {
   margin-left: auto;
 }
 
-/* 頁尾：隱私設定（只在可用 GA 的環境顯示），讓使用者隨時能重新選擇 */
+/* 頁尾：原始碼連結與版權置中，隱私設定靠右。左右兩欄等寬，中間那組才會在正中央 */
 .app-foot {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: var(--space-sm);
   margin-top: var(--space-lg);
   padding-top: var(--space-sm);
   border-top: 1px solid var(--color-line);
 }
 
-.app-foot button {
+.foot-credit {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 文字樣式只套在頁尾自己的項目，同意橫幅雖然也在頁尾裡，不能跟著變小、變淡 */
+.foot-credit,
+.foot-settings,
+.foot-github {
   color: var(--color-fg-soft);
   font-size: 13px;
+}
+
+.foot-github {
+  display: flex;
+}
+
+.foot-settings {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* 窄螢幕放不下三欄時（英文、日文的按鈕較長），隱私設定改放下一行置中 */
+@media (max-width: 480px) {
+  .foot-settings {
+    grid-column: 2;
+    justify-self: center;
+    margin-top: var(--space-xs);
+  }
+}
+
+.foot-github:hover,
+.foot-settings:hover {
+  border-color: currentColor;
+  color: var(--color-accent);
 }
 
 /* 同意橫幅：固定在畫面底部，一條細線與留白，沒有陰影 */
