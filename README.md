@@ -7,6 +7,9 @@
 
 ---
 
+## 畫面
+<img width="1311" height="680" alt="畫面" src="https://github.com/user-attachments/assets/03d0827b-3432-419a-8867-fd4d5c1558e3" />
+
 ## 主要功能 (Features)
 
 ### 1. 圖片分割 (Image Splitter)
