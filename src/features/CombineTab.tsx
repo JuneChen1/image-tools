@@ -87,14 +87,22 @@ export default function CombineTab() {
   function removeItem(id: number) {
     const next = items.filter((item) => item.id !== id)
     setItems(next)
-    if (next.length < MIN_IMAGES) {
-      // 不足 2 張就沒有結果了，立刻釋放，也清掉上一輪合併的錯誤
-      if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current)
-      resultUrlRef.current = null
-      setResult(null)
-      setError(null)
-      setBusy(false)
-    }
+    if (next.length < MIN_IMAGES) discardResult()
+  }
+
+  function clearItems() {
+    setItems([])
+    setLoadError(null)
+    discardResult()
+  }
+
+  // 不足 2 張就沒有結果了，立刻釋放，也清掉上一輪合併的錯誤
+  function discardResult() {
+    if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current)
+    resultUrlRef.current = null
+    setResult(null)
+    setError(null)
+    setBusy(false)
   }
 
   function moveItem(index: number, offset: -1 | 1) {
@@ -199,7 +207,10 @@ export default function CombineTab() {
 
       {items.length > 0 && (
         <section className="card">
-          <h2>{m.combine.listTitle}</h2>
+          <div className="card-head">
+            <h2>{m.combine.listTitle}</h2>
+            <button onClick={clearItems}>{m.common.clearAll}</button>
+          </div>
           <ul className="result-list">
             {items.map((item, i) => (
               <li key={item.id}>
